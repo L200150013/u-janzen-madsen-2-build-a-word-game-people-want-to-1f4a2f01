@@ -1,0 +1,138 @@
+/* Gaya "Pencuri Vokal: Buruan Tiga Babak" — satu palet navy + kuning + krem
+   untuk semua layar, supaya tangkapan layar mana pun langsung dikenali
+   sebagai game yang sama. Huruf besar dan kontras tinggi: juri membaca
+   tangkapan layar yang diperkecil, jadi tidak ada teks kecil yang penting. */
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: #141a33;
+  color: #f4ead5;
+  font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+  min-height: 100vh;
+}
+#app {
+  max-width: 1180px; margin: 0 auto; padding: 18px 24px 24px;
+  min-height: calc(100vh - 42px);
+  display: flex; flex-direction: column; justify-content: center;
+}
+.screen { width: 100%; }
+h1 { color: #f2b705; margin: 0; font-size: 52px; letter-spacing: 1px; line-height: 1.05; }
+h2 { margin: 0 0 10px; font-size: 20px; letter-spacing: 2px; }
+button { font-family: inherit; cursor: pointer; }
+button:disabled { opacity: 0.45; cursor: default; }
+.noscript { color: #fff; text-align: center; font-size: 18px; }
+
+/* ---- Layar awal & akhir: dua kolom, maskot kiri, isi kanan ---- */
+.screen.start, .screen.end {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 28px;
+  align-items: start;
+}
+.start-left, .end-left { text-align: center; padding-top: 8px; }
+.thief { width: 250px; height: auto; display: block; margin: 0 auto; }
+.thief-caption { font-size: 16px; color: #c9c2ae; margin: 10px 0 0; font-style: italic; }
+.tagline { font-size: 19px; margin: 8px 0 16px; color: #fff; font-weight: 600; }
+.rules {
+  background: #f4ead5; color: #232946; border-radius: 16px;
+  padding: 18px 22px; margin: 0 0 14px;
+}
+.rules ol { margin: 0; padding-left: 22px; font-size: 16.5px; line-height: 1.55; }
+.rules li { margin: 5px 0; }
+.acts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+.act {
+  background: #232946; border: 1px solid #3a4670; border-radius: 12px;
+  padding: 10px 12px; font-size: 15px;
+}
+.act b { display: block; color: #f2b705; font-size: 15.5px; }
+.act span { color: #c9c2ae; }
+.act.kilat { border-color: #f2b705; }
+.big-btn {
+  display: block; width: 100%;
+  background: #f2b705; color: #232946; border: none; border-radius: 14px;
+  font-size: 26px; font-weight: 800; padding: 16px 20px; letter-spacing: 0.5px;
+}
+.big-btn small { display: block; font-size: 14px; font-weight: 600; margin-top: 4px; }
+.big-btn:hover { background: #ffd23e; }
+.foot { color: #9aa3c2; font-size: 14.5px; text-align: center; margin: 14px 0 0; }
+
+/* ---- Layar permainan ---- */
+.screen.play { max-width: 1020px; margin: 0 auto; }
+.hud { display: grid; grid-template-columns: 170px 1fr 220px; gap: 16px; align-items: start; }
+.hud-score span { display: block; font-size: 15px; letter-spacing: 2px; color: #c9c2ae; }
+.hud-score b { font-size: 34px; color: #fff; }
+.hud-mid { text-align: center; }
+.hud-round { font-size: 21px; font-weight: 800; letter-spacing: 0.5px; }
+.hud-streak { color: #f2b705; font-weight: 700; font-size: 16px; margin-top: 2px; }
+.dots { margin-top: 8px; }
+.dot {
+  display: inline-block; width: 13px; height: 13px; border-radius: 50%;
+  background: #3a4670; margin: 0 3px;
+}
+.dot.done { background: #2fbf71; }
+.dot.now { background: #f2b705; outline: 2px solid #f4ead5; }
+.hud-time { text-align: right; }
+.timebar { height: 14px; background: #232946; border-radius: 8px; overflow: hidden; }
+.timefill { height: 100%; background: #2fbf71; transition: width 0.3s linear; }
+.timefill.mid { background: #f2b705; }
+.timefill.low { background: #e4572e; }
+.timeleft { font-size: 20px; font-weight: 800; margin-top: 4px; }
+.timeleft.low { color: #ff7a59; }
+.timeleft.mid { color: #f2b705; }
+
+.clue-box {
+  background: #232946; border-radius: 14px; text-align: center;
+  padding: 12px 20px; margin: 18px 0 14px;
+}
+.clue-cat {
+  display: inline-block; background: #f2b705; color: #232946;
+  font-weight: 800; font-size: 14px; letter-spacing: 1px;
+  padding: 3px 12px; border-radius: 20px; margin-bottom: 6px;
+}
+.clue-text { margin: 0; font-size: 20px; color: #fff; }
+.tiles { display: flex; justify-content: center; gap: 8px; margin: 10px 0 6px; flex-wrap: wrap; }
+.tile {
+  width: 62px; height: 68px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 38px; font-weight: 800; color: #232946; background: #f4ead5;
+}
+.tile.vowel-done { background: #2fbf71; color: #fff; }
+.tile.vowel-now { background: transparent; color: #f2b705; border: 3px dashed #f2b705; }
+.tile.vowel-next { background: transparent; color: #7c86ab; border: 3px dashed #3a4670; }
+.sep { font-size: 38px; color: #7c86ab; align-self: center; }
+.feedback { text-align: center; font-size: 22px; font-weight: 800; min-height: 34px; margin: 4px 0 8px; }
+.feedback.good { color: #2fbf71; }
+.feedback.bad { color: #ff7a59; }
+.feedback.empty { visibility: hidden; }
+.vowel-row { display: flex; justify-content: center; gap: 12px; }
+.vowel-btn {
+  width: 76px; height: 70px; border-radius: 14px; border: none;
+  background: #f2b705; color: #232946; font-size: 34px; font-weight: 800;
+  box-shadow: 0 4px 0 #b98a04;
+}
+.vowel-btn:hover { background: #ffd23e; }
+.vowel-btn:active { transform: translateY(3px); box-shadow: none; }
+.hint-line { text-align: center; color: #c9c2ae; font-size: 15.5px; margin: 10px 0 14px; }
+.play-foot { display: flex; align-items: center; gap: 14px; justify-content: center; }
+.hearts { font-size: 26px; letter-spacing: 2px; }
+.heart.on { color: #ff5a76; }
+.heart.off { color: #3a4670; }
+.foot-note { color: #9aa3c2; font-size: 14.5px; }
+.hint-btn {
+  background: #232946; color: #ffd23e; border: 2px solid #f2b705;
+  border-radius: 12px; font-size: 15.5px; font-weight: 700; padding: 10px 14px;
+}
+.hint-btn:hover:not(:disabled) { background: #2f3a5c; }
+
+/* ---- Layar akhir ---- */
+.final-card {
+  background: #f4ead5; color: #232946; border-radius: 16px;
+  padding: 20px 24px; margin: 12px 0 16px; text-align: center;
+}
+.final-label { color: #7c86ab; letter-spacing: 2px; font-weight: 700; font-size: 15px; }
+.final-score { font-size: 72px; font-weight: 800; line-height: 1.05; }
+.final-title { color: #1d7a4d; font-size: 26px; font-weight: 800; margin: 2px 0 14px; }
+.final-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.final-stats div { background: #fff; border-radius: 10px; padding: 8px 4px; }
+.final-stats b { display: block; font-size: 21px; }
+.final-stats span { font-size: 13.5px; color: #5b6486; }

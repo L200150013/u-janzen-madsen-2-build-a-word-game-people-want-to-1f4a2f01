@@ -1,1 +1,19 @@
-{"shots":[{"name":"1-start","note":"Title screen: the thief, the rules panel, the start button.","url":"index.html?shot=1"},{"name":"2-play","note":"Round 3 in progress: word half restored, hint chip, score, streak, clock, vowel buttons.","url":"index.html?shot=2"},{"name":"3-end","note":"Final screen: total score, rank title, words solved, best streak, play again.","url":"index.html?shot=3"}]}
+{
+  "shots": [
+    {
+      "name": "1-start",
+      "note": "Title screen: thief mascot, rules, three acts, start button.",
+      "url": "index.html?shot=1"
+    },
+    {
+      "name": "2-play",
+      "note": "Round 3 in progress: clue sentence, word half restored, BENAR feedback, combo, hearts, hint button.",
+      "url": "index.html?shot=2"
+    },
+    {
+      "name": "3-end",
+      "note": "Final screen: total score, rank title, solved words, best streak, hints used, play again.",
+      "url": "index.html?shot=3"
+    }
+  ]
+}

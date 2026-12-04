@@ -1,248 +1,176 @@
-// render.js — everything the player sees, drawn on one 1280x720 canvas.
-// Title screen, play screen and final screen share the same night-paper
-// palette so the game reads as one thing at a glance, even shrunk to a
-// contact-sheet cell: big letters, big numbers, one clear action per screen.
-import { CANVAS_W, CANVAS_H, COLORS, VOWELS, SECONDS_PER_ROUND } from './config.js';
-import { currentDisplay, rankFor } from './world.js';
-import { zones } from './input.js';
+// Render "Pencuri Vokal: Buruan Tiga Babak" — mengubah state mesin menjadi DOM.
+// Satu-satunya file yang menyentuh document; mesin (engine.js) tidak tahu
+// soal tampilan, jadi aturan dan tampilan bisa diuji terpisah.
+import { VOWELS, skeleton } from "./words.js";
+import { ROUNDS_TOTAL, comboMultiplier, currentRound, rankTitle } from "./engine.js";
 
-function roundRect(ctx, x, y, w, h, r) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
-}
+// Maskot pencuri: SVG sederhana — topi gelap, masker kuning, dan karung
+// berisi vokal curian. Sengaja digambar besar di layar awal supaya sosoknya
+// terbaca sekali lihat, bukan ikon kecil di sudut.
+export const THIEF_SVG = `
+<svg class="thief" viewBox="0 0 200 190" role="img" aria-label="Pencuri vokal">
+  <ellipse cx="100" cy="168" rx="62" ry="12" fill="#00000033"/>
+  <path d="M40 78 Q100 18 160 78 L152 96 Q100 58 48 96 Z" fill="#232946"/>
+  <circle cx="100" cy="104" r="52" fill="#e8c39e"/>
+  <rect x="52" y="88" width="96" height="26" rx="13" fill="#f2b705"/>
+  <circle cx="80" cy="101" r="9" fill="#fff"/><circle cx="80" cy="101" r="4" fill="#232946"/>
+  <circle cx="120" cy="101" r="9" fill="#fff"/><circle cx="120" cy="101" r="4" fill="#232946"/>
+  <path d="M88 128 Q100 136 112 128" stroke="#7a4a21" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <path d="M58 150 Q100 138 142 150 L150 186 Q100 196 50 186 Z" fill="#2f3a5c"/>
+  <rect x="144" y="138" width="48" height="42" rx="8" fill="#f2b705"/>
+  <text x="168" y="165" font-size="10" font-weight="800" text-anchor="middle" fill="#232946">AEIOU</text>
+</svg>`;
 
-function text(ctx, str, x, y, size, color, weight, align) {
-  ctx.fillStyle = color;
-  ctx.font = `${weight || 700} ${size}px "Trebuchet MS", Verdana, sans-serif`;
-  ctx.textAlign = align || 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(str, x, y);
-}
-
-// A small masked thief: hood, mask band, and a sack spilling vowels.
-function drawThief(ctx, x, y, scale) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(scale, scale);
-  ctx.fillStyle = '#23283b';
-  ctx.beginPath();
-  ctx.arc(0, -18, 34, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = COLORS.gold;
-  ctx.fillRect(-34, -26, 68, 14);
-  ctx.fillStyle = '#ffffff';
-  ctx.beginPath();
-  ctx.arc(-13, -19, 5, 0, Math.PI * 2);
-  ctx.arc(13, -19, 5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#23283b';
-  ctx.beginPath();
-  ctx.arc(-13, -19, 2.5, 0, Math.PI * 2);
-  ctx.arc(13, -19, 2.5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#2e3448';
-  ctx.beginPath();
-  ctx.moveTo(-34, 14);
-  ctx.quadraticCurveTo(0, -6, 34, 14);
-  ctx.lineTo(24, 44);
-  ctx.lineTo(-24, 44);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = COLORS.paper;
-  ctx.font = '700 15px "Trebuchet MS", Verdana, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('A E I O U', 0, 30);
-  ctx.restore();
-}
-
-function drawButton(ctx, zone, label, sub, fill, ink) {
-  ctx.fillStyle = fill;
-  roundRect(ctx, zone.x, zone.y, zone.w, zone.h, 14);
-  ctx.fill();
-  text(ctx, label, zone.x + zone.w / 2, zone.y + zone.h / 2 - (sub ? 10 : 0), 30, ink, 800);
-  if (sub) text(ctx, sub, zone.x + zone.w / 2, zone.y + zone.h / 2 + 20, 16, ink, 600);
-}
-
-function drawHud(ctx, state) {
-  ctx.fillStyle = COLORS.nightSoft;
-  ctx.fillRect(0, 0, CANVAS_W, 84);
-  text(ctx, `SKOR  ${state.score}`, 32, 42, 30, COLORS.paper, 800, 'left');
-  text(ctx, `RONDE  ${state.round + 1} / 10`, CANVAS_W / 2, 30, 26, COLORS.paper, 800);
-  text(ctx, `STREAK  ${state.streak}`, CANVAS_W / 2, 60, 18, COLORS.gold, 700);
-  const seconds = Math.ceil(state.timeLeft);
-  const frac = state.timeLeft / SECONDS_PER_ROUND;
-  const barColor = frac > 0.5 ? COLORS.green : frac > 0.25 ? COLORS.gold : COLORS.red;
-  ctx.fillStyle = '#0e1424';
-  roundRect(ctx, CANVAS_W - 260, 22, 228, 18, 9);
-  ctx.fill();
-  ctx.fillStyle = barColor;
-  roundRect(ctx, CANVAS_W - 260, 22, Math.max(18, 228 * frac), 18, 9);
-  ctx.fill();
-  text(ctx, `${seconds} dtk`, CANVAS_W - 146, 58, 20, COLORS.paper, 800);
-}
-
-function drawWordTiles(ctx, state) {
-  const entry = state.deck[state.round];
-  const letters = entry.word.split('');
-  const shown = currentDisplay(state);
-  const tile = 86;
-  const gap = 12;
-  const total = letters.length * tile + (letters.length - 1) * gap;
-  const startX = (CANVAS_W - total) / 2;
-  const y = 250;
-  const blank = state.slots.findIndex((slot) => slot === null);
-  letters.forEach((letter, i) => {
-    const x = startX + i * (tile + gap);
-    const isVowel = 'AEIOU'.includes(letter);
-    const filled = state.slots[i] !== null;
-    if (!filled) {
-      ctx.fillStyle = '#23283b';
-      roundRect(ctx, x, y, tile, tile, 12);
-      ctx.fill();
-      ctx.strokeStyle = i === blank ? COLORS.gold : COLORS.muted;
-      ctx.lineWidth = i === blank ? 5 : 3;
-      ctx.setLineDash([8, 6]);
-      roundRect(ctx, x + 4, y + 4, tile - 8, tile - 8, 9);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      text(ctx, '?', x + tile / 2, y + tile / 2 + 2, 40, COLORS.muted, 800);
-    } else if (isVowel) {
-      ctx.fillStyle = COLORS.green;
-      roundRect(ctx, x, y, tile, tile, 12);
-      ctx.fill();
-      text(ctx, letter, x + tile / 2, y + tile / 2 + 2, 52, '#ffffff', 800);
-    } else {
-      ctx.fillStyle = COLORS.paper;
-      roundRect(ctx, x, y, tile, tile, 12);
-      ctx.fill();
-      text(ctx, letter, x + tile / 2, y + tile / 2 + 2, 52, COLORS.ink, 800);
-    }
-    void shown;
-  });
-  return { tile, y };
-}
-
-function drawVowelButtons(ctx, state) {
-  const bw = 104;
-  const bh = 84;
-  const gap = 18;
-  const total = VOWELS.length * bw + (VOWELS.length - 1) * gap;
-  const startX = (CANVAS_W - total) / 2;
-  const y = 470;
-  VOWELS.forEach((vowel, i) => {
-    const zone = { x: startX + i * (bw + gap), y, w: bw, h: bh };
-    zones.vowels[i] = zone;
-    const fresh = state.lastGuess === 'right' && state.roundAge - state.lastGuessAt < 0.9;
-    ctx.fillStyle = COLORS.gold;
-    roundRect(ctx, zone.x, zone.y, zone.w, zone.h, 14);
-    ctx.fill();
-    ctx.fillStyle = COLORS.goldDark;
-    roundRect(ctx, zone.x, zone.y + zone.h - 10, zone.w, 10, 5);
-    ctx.fill();
-    text(ctx, vowel, zone.x + zone.w / 2, zone.y + zone.h / 2, 46, COLORS.ink, 800);
-    void fresh;
-  });
-  text(ctx, 'Klik tombol vokal — atau tekan A E I O U di keyboard', CANVAS_W / 2, 592, 18, COLORS.muted, 600);
-}
-
-function drawFeedback(ctx, state) {
-  if (!state.lastGuess || state.roundAge - state.lastGuessAt > 1.1) return;
-  const good = state.lastGuess === 'right';
-  const msg = good ? 'BENAR!' : 'SALAH!  −5';
-  ctx.fillStyle = good ? COLORS.greenSoft : COLORS.redSoft;
-  roundRect(ctx, CANVAS_W / 2 - 130, 148, 260, 52, 12);
-  ctx.fill();
-  text(ctx, msg, CANVAS_W / 2, 175, 28, good ? COLORS.green : COLORS.red, 800);
-  if (state.wordDone && state.finishedWord) {
-    ctx.fillStyle = COLORS.greenSoft;
-    roundRect(ctx, CANVAS_W / 2 - 260, 148, 520, 52, 12);
-    ctx.fill();
-    text(ctx, `KATA LENGKAP: ${state.finishedWord}`, CANVAS_W / 2, 175, 26, COLORS.green, 800);
+function heartsRow(hearts) {
+  let out = "";
+  for (let i = 0; i < 3; i++) {
+    out += `<span class="heart ${i < hearts ? "on" : "off"}" aria-hidden="true">${i < hearts ? "♥" : "♡"}</span>`;
   }
+  return `<span class="hearts" title="Hati kata ini">${out}</span>`;
 }
 
-function drawTitle(ctx, state) {
-  ctx.fillStyle = COLORS.night;
-  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
-  ctx.fillStyle = COLORS.nightSoft;
-  ctx.beginPath();
-  ctx.arc(1120, 110, 150, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(160, 620, 110, 0, Math.PI * 2);
-  ctx.fill();
-  drawThief(ctx, 1080, 210, 1.5);
-  text(ctx, 'PENCURI VOKAL', CANVAS_W / 2, 92, 72, COLORS.gold, 800);
-  text(ctx, 'Sang pencuri mencuri semua huruf vokal. Kembalikan!', CANVAS_W / 2, 148, 24, COLORS.paper, 600);
-  const panel = { x: 290, y: 196, w: 700, h: 268 };
-  ctx.fillStyle = COLORS.paper;
-  roundRect(ctx, panel.x, panel.y, panel.w, panel.h, 18);
-  ctx.fill();
-  text(ctx, 'CARA MAIN', CANVAS_W / 2, 232, 26, COLORS.ink, 800, 'center');
-  const rules = [
-    '1.  Kata muncul tanpa vokal — hanya konsonan yang terlihat.',
-    '2.  Tebak vokalnya dari petunjuk kategori, isi dari kiri ke kanan.',
-    '3.  Vokal benar +10 poin (beruntun makin besar), salah −5 poin.',
-    '4.  Selesaikan kata sebelum 25 detik habis: sisa waktu jadi bonus.',
-  ];
-  rules.forEach((rule, i) => {
-    text(ctx, rule, panel.x + 36, 272 + i * 38, 19, COLORS.ink, 600, 'left');
-  });
-  text(ctx, '10 ronde  •  Keyboard atau mouse  •  Tanpa internet', CANVAS_W / 2, 436, 18, COLORS.teal, 700);
-  const start = { x: CANVAS_W / 2 - 190, y: 500, w: 380, h: 76 };
-  zones.start = start;
-  drawButton(ctx, start, '▶  MULAI BERMAIN', 'atau tekan Enter', COLORS.gold, COLORS.ink);
-  text(ctx, 'Kata-kata Indonesia  •  Dibuat untuk dimainkan sampai habis', CANVAS_W / 2, 626, 17, COLORS.muted, 600);
-  void state;
+function progressDots(game) {
+  let out = "";
+  for (let i = 0; i < ROUNDS_TOTAL; i++) {
+    const cls = i < game.roundIndex ? "done" : i === game.roundIndex ? "now" : "";
+    out += `<span class="dot ${cls}"></span>`;
+  }
+  return `<div class="dots" title="Kemajuan 12 ronde">${out}</div>`;
 }
 
-function drawPlay(ctx, state) {
-  ctx.fillStyle = COLORS.night;
-  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
-  drawHud(ctx, state);
-  const entry = state.deck[state.round];
-  ctx.fillStyle = COLORS.nightSoft;
-  roundRect(ctx, CANVAS_W / 2 - 210, 108, 420, 44, 22);
-  ctx.fill();
-  text(ctx, `PETUNJUK:  ${entry.hint}`, CANVAS_W / 2, 131, 22, COLORS.paper, 700);
-  drawWordTiles(ctx, state);
-  drawFeedback(ctx, state);
-  drawVowelButtons(ctx, state);
-  drawThief(ctx, 120, 640, 0.55);
-  text(ctx, 'Sang pencuri mengintai…', 210, 640, 16, COLORS.muted, 600, 'left');
+// Papan kata: konsonan tampil, vokal yang sudah benar hijau, slot aktif
+// berdenyut dengan "?", slot berikutnya masih "?". Spasi dan tanda hubung
+// ditampilkan sebagai pemisah tipis, bukan ubin.
+export function wordTiles(game) {
+  const round = currentRound(game);
+  const word = round.entry.word;
+  let html = "";
+  for (let i = 0; i < word.length; i++) {
+    const ch = word[i];
+    if (ch === " " || ch === "-") {
+      html += `<span class="sep">${ch === "-" ? "–" : "&nbsp;"}</span>`;
+      continue;
+    }
+    const slotAt = round.slots.indexOf(i);
+    if (slotAt === -1) {
+      html += `<span class="tile consonant">${ch}</span>`;
+    } else if (game.filled[slotAt]) {
+      html += `<span class="tile vowel-done">${game.filled[slotAt]}</span>`;
+    } else if (slotAt === game.slotIndex) {
+      html += `<span class="tile vowel-now">?</span>`;
+    } else {
+      html += `<span class="tile vowel-next">?</span>`;
+    }
+  }
+  return `<div class="tiles">${html}</div>`;
 }
 
-function drawEnd(ctx, state) {
-  ctx.fillStyle = COLORS.night;
-  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
-  const rank = rankFor(state.score);
-  text(ctx, 'PERMAINAN SELESAI', CANVAS_W / 2, 84, 44, COLORS.gold, 800);
-  text(ctx, 'Semua vokal sudah kembali — sang pencuri kabur!', CANVAS_W / 2, 130, 22, COLORS.paper, 600);
-  const panel = { x: 340, y: 168, w: 600, h: 330 };
-  ctx.fillStyle = COLORS.paper;
-  roundRect(ctx, panel.x, panel.y, panel.w, panel.h, 18);
-  ctx.fill();
-  text(ctx, 'SKOR AKHIR', CANVAS_W / 2, 210, 24, COLORS.muted, 700);
-  text(ctx, `${state.score}`, CANVAS_W / 2, 286, 84, COLORS.ink, 800);
-  text(ctx, rank.title, CANVAS_W / 2, 356, 32, COLORS.teal, 800);
-  text(ctx, rank.line, CANVAS_W / 2, 392, 19, COLORS.ink, 600);
-  text(ctx, `Kata selesai  ${state.wordsSolved} / 10`, CANVAS_W / 2 - 130, 448, 22, COLORS.ink, 700);
-  text(ctx, `Streak terbaik  ${state.bestStreak}`, CANVAS_W / 2 + 130, 448, 22, COLORS.ink, 700);
-  const again = { x: CANVAS_W / 2 - 170, y: 540, w: 340, h: 72 };
-  zones.again = again;
-  drawButton(ctx, again, '↻  MAIN LAGI', 'atau tekan Enter', COLORS.gold, COLORS.ink);
-  text(ctx, 'Pencuri Vokal  •  10 ronde  •  Semua kata Bahasa Indonesia', CANVAS_W / 2, 656, 17, COLORS.muted, 600);
-  void state;
+// Layar awal: judul, maskot, aturan singkat, dan tiga babak.
+export function renderStart(app, game) {
+  app.innerHTML = `
+  <main class="screen start">
+    <div class="start-left">
+      ${THIEF_SVG}
+      <p class="thief-caption">Sang pencuri kabur membawa semua vokal!</p>
+    </div>
+    <div class="start-right">
+      <h1>PENCURI VOKAL</h1>
+      <p class="tagline">Buruan Tiga Babak — kembalikan vokal yang dicuri, kata demi kata.</p>
+      <section class="rules" aria-label="Cara main">
+        <h2>CARA MAIN</h2>
+        <ol>
+          <li>Kata muncul tanpa vokal — hanya konsonan yang terlihat.</li>
+          <li>Tebak vokalnya dari kiri ke kanan, dari petunjuk kalimatnya.</li>
+          <li>Vokal benar <b>+10</b> (kombo <b>×2</b> / <b>×3</b>), salah <b>−5</b> dan satu hati hilang.</li>
+          <li><b>Hint</b> membuka 1 vokal seharga 15 poin, sekali per kata.</li>
+          <li>3 hati habis = kata hangus. Sisa waktu jadi bonus poin.</li>
+        </ol>
+      </section>
+      <section class="acts" aria-label="Tiga babak">
+        <div class="act"><b>Babak 1 — Jejak</b><span>kata pendek • 25 dtk</span></div>
+        <div class="act"><b>Babak 2 — Licin</b><span>kata menengah • 20 dtk</span></div>
+        <div class="act"><b>Babak 3 — Bayangan</b><span>kata panjang • 15 dtk</span></div>
+        <div class="act kilat"><b>⚡ Kata Kilat</b><span>ronde 4, 8, 12 • 10 dtk • poin ganda</span></div>
+      </section>
+      <button class="big-btn" data-action="start">▶ MULAI BERBURU <small>atau tekan Enter</small></button>
+      <p class="foot">12 ronde • Keyboard A E I O U atau klik • 60 kata Indonesia • Tanpa internet</p>
+    </div>
+  </main>`;
 }
 
-export function drawGame(ctx, state) {
-  if (state.screen === 'title') drawTitle(ctx, state);
-  else if (state.screen === 'play') drawPlay(ctx, state);
-  else drawEnd(ctx, state);
+// Layar permainan: HUD di atas, petunjuk kalimat di tengah, papan kata,
+// tombol vokal, lalu baris hint + hati. Umpan balik tampil di jalurnya
+// sendiri di bawah papan kata — tidak pernah menumpuk petunjuk.
+export function renderPlay(app, game) {
+  const round = currentRound(game);
+  const combo = comboMultiplier(game.streak);
+  const timePct = Math.max(0, Math.min(100, (game.timeLeft / (round.lightning ? 10 : round.seconds)) * 100));
+  const timeCls = game.timeLeft <= 5 ? "low" : game.timeLeft <= 10 ? "mid" : "";
+  const feedbackCls = game.feedback ? (game.feedbackGood ? "good" : "bad") : "empty";
+  app.innerHTML = `
+  <main class="screen play">
+    <header class="hud">
+      <div class="hud-score"><span>SKOR</span><b>${game.score}</b></div>
+      <div class="hud-mid">
+        <div class="hud-round">RONDE ${round.roundNo} / ${ROUNDS_TOTAL} • ${round.actName}${round.lightning ? " ⚡ KATA KILAT" : ""}</div>
+        <div class="hud-streak">STREAK ${game.streak}${combo > 1 ? ` • KOMBO ×${combo}` : ""}</div>
+        ${progressDots(game)}
+      </div>
+      <div class="hud-time">
+        <div class="timebar"><div class="timefill ${timeCls}" style="width:${timePct}%"></div></div>
+        <div class="timeleft ${timeCls}">${Math.ceil(game.timeLeft)} dtk</div>
+      </div>
+    </header>
+    <section class="clue-box">
+      <span class="clue-cat">${round.entry.category}</span>
+      <p class="clue-text">${round.entry.clue}</p>
+    </section>
+    ${wordTiles(game)}
+    <div class="feedback ${feedbackCls}" role="status">${game.feedback || "&nbsp;"}</div>
+    <div class="vowel-row">
+      ${VOWELS.map((v) => `<button class="vowel-btn" data-vowel="${v}">${v}</button>`).join("")}
+    </div>
+    <p class="hint-line">Klik tombol vokal — atau tekan A E I O U di keyboard</p>
+    <footer class="play-foot">
+      ${heartsRow(game.hearts)}
+      <span class="foot-note">Hati kata ini — 3 salah dan kata hangus</span>
+      <button class="hint-btn" data-action="hint" ${game.hintUsedThisWord ? "disabled" : ""}>💡 HINT: buka 1 vokal (−15)</button>
+    </footer>
+  </main>`;
+}
+
+// Layar akhir: skor besar, gelar, dan statistik permainan.
+export function renderEnd(app, game) {
+  const title = rankTitle(game.score, game.solved);
+  app.innerHTML = `
+  <main class="screen end">
+    <div class="end-left">${THIEF_SVG}
+      <p class="thief-caption">Semua vokal sudah kembali — sang pencuri kabur!</p>
+    </div>
+    <div class="end-right">
+      <h1>PERBURUAN SELESAI</h1>
+      <div class="final-card">
+        <div class="final-label">SKOR AKHIR</div>
+        <div class="final-score">${game.score}</div>
+        <div class="final-title">${title}</div>
+        <div class="final-stats">
+          <div><b>${game.solved} / ${ROUNDS_TOTAL}</b><span>kata selesai</span></div>
+          <div><b>${game.bestStreak}</b><span>streak terbaik</span></div>
+          <div><b>${game.correctGuesses}</b><span>vokal benar</span></div>
+          <div><b>${game.wrongGuesses}</b><span>vokal salah</span></div>
+          <div><b>${game.hintsUsed}</b><span>hint dipakai</span></div>
+          <div><b>${game.failed}</b><span>kata hangus</span></div>
+        </div>
+      </div>
+      <button class="big-btn" data-action="restart">↻ MAIN LAGI <small>atau tekan Enter</small></button>
+      <p class="foot">Pencuri Vokal: Buruan Tiga Babak • 12 ronde • 60 kata Indonesia</p>
+    </div>
+  </main>`;
+}
+
+// Gambar ulang layar sesuai fase permainan.
+export function render(app, game) {
+  if (game.phase === "start") renderStart(app, game);
+  else if (game.phase === "play") renderPlay(app, game);
+  else renderEnd(app, game);
 }
