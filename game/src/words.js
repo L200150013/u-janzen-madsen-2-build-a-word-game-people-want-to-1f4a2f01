@@ -1,97 +1,101 @@
-// Bank kata "Pencuri Vokal: Buruan Tiga Babak".
-// Setiap kata: teks asli (huruf besar, vokal a/e/i/o/u), kategori, dan satu
-// kalimat petunjuk yang cukup untuk menebak kata tanpa melihat vokalnya.
-// Kata dikelompokkan per babak berdasarkan panjang: babak 1 pendek (4-6),
-// babak 2 menengah (5-8), babak 3 panjang (8-10). Tidak ada kata yang sama
-// dua kali dalam satu permainan: mesin mengambil 4 kata acak per babak.
+// words.js — the word bank for Pencuri Vokal: Rantai Kata.
+// Sixty Indonesian words in five categories, chosen as a closed chain graph:
+// every word ends in a two-letter seed that at least one other word in the
+// bank starts with, so a solved word always grows the next link of the chain.
+// Each word carries a full-sentence clue: the clue is the only hint the
+// player gets besides the skeleton.
+export const VOWELS = ['A', 'E', 'I', 'O', 'U'];
 
-export const CATEGORIES = ["Hewan", "Makanan", "Benda", "Alam", "Profesi"];
-
-export const WORDS_BY_ACT = [
-  // Babak 1 — Jejak: kata 4-6 huruf, 25 detik per kata.
-  [
-    { word: "KUCING", category: "Hewan", clue: "Hewan peliharaan yang mengeong dan suka tidur di pangkuan." },
-    { word: "BURUNG", category: "Hewan", clue: "Hewan bersayap yang berkicau di pagi hari." },
-    { word: "IKAN", category: "Hewan", clue: "Hewan yang hidup di air dan bernapas lewat insang." },
-    { word: "GAJAH", category: "Hewan", clue: "Hewan darat terbesar, berbelalai panjang dan bertelinga lebar." },
-    { word: "ROTI", category: "Makanan", clue: "Makanan dari tepung yang dipanggang, teman selai di pagi hari." },
-    { word: "NASI", category: "Makanan", clue: "Makanan pokok orang Indonesia, dimasak dari beras." },
-    { word: "SATE", category: "Makanan", clue: "Daging tusuk yang dibakar lalu disiram saus kacang." },
-    { word: "APEL", category: "Makanan", clue: "Buah bulat yang merah atau hijau dan renyah digigit." },
-    { word: "MEJA", category: "Benda", clue: "Perabot datar berkaki tempat menulis atau makan." },
-    { word: "PINTU", category: "Benda", clue: "Jalan masuk ruangan yang bisa dibuka dan ditutup." },
-    { word: "BUKU", category: "Benda", clue: "Kumpulan halaman berisi tulisan yang dibaca." },
-    { word: "LAMPU", category: "Benda", clue: "Alat yang menyala untuk menerangi ruangan gelap." },
-    { word: "HUJAN", category: "Alam", clue: "Air yang jatuh dari awan ke bumi." },
-    { word: "BULAN", category: "Alam", clue: "Benda langit yang bersinar di malam hari." },
-    { word: "PANTAI", category: "Alam", clue: "Tepi laut berpasir tempat ombak berdebur." },
-    { word: "GURU", category: "Profesi", clue: "Orang yang mengajar murid di sekolah." },
-    { word: "DOKTER", category: "Profesi", clue: "Orang yang memeriksa dan mengobati orang sakit." },
-    { word: "PETANI", category: "Profesi", clue: "Orang yang menanam padi dan sayur di sawah." },
-    { word: "KOKI", category: "Profesi", clue: "Orang yang memasak di dapur restoran." },
-    { word: "PILOT", category: "Profesi", clue: "Orang yang menerbangkan pesawat di langit." },
-  ],
-  // Babak 2 — Licin: kata 5-8 huruf, 20 detik per kata.
-  [
-    { word: "HARIMAU", category: "Hewan", clue: "Kucing besar berloreng yang hidup di hutan." },
-    { word: "KELINCI", category: "Hewan", clue: "Hewan bertelinga panjang yang suka makan wortel." },
-    { word: "GORENGAN", category: "Makanan", clue: "Camilan yang digoreng sampai garing, teman teh sore." },
-    { word: "RENDANG", category: "Makanan", clue: "Daging sapi berbumbu santan khas Sumatra Barat." },
-    { word: "SEPEDA", category: "Benda", clue: "Kendaraan dua roda yang dikayuh kakimu." },
-    { word: "PAYUNG", category: "Benda", clue: "Pelindung dari hujan yang bisa dilipat." },
-    { word: "KAMERA", category: "Benda", clue: "Alat untuk mengambil foto dan merekam momen." },
-    { word: "GUNUNG", category: "Alam", clue: "Daratan yang menjulang tinggi, puncaknya sering berawan." },
-    { word: "PELANGI", category: "Alam", clue: "Busur warna-warni yang muncul setelah hujan reda." },
-    { word: "SUNGAI", category: "Alam", clue: "Aliran air panjang yang mengalir menuju laut." },
-    { word: "NELAYAN", category: "Profesi", clue: "Orang yang mencari ikan di laut dengan perahu." },
-    { word: "PENULIS", category: "Profesi", clue: "Orang yang pekerjaannya menulis buku atau cerita." },
-    { word: "POLISI", category: "Profesi", clue: "Penegak hukum berseragam yang menjaga keamanan." },
-    { word: "TUKANG", category: "Profesi", clue: "Orang yang memperbaiki rumah atau membuat perabot." },
-    { word: "JERAPAH", category: "Hewan", clue: "Hewan berleher sangat panjang pemakan daun pohon." },
-    { word: "KUMBANG", category: "Hewan", clue: "Serangga bersayap keras yang berdengung di kebun." },
-    { word: "MANGGA", category: "Makanan", clue: "Buah tropis manis berkulit hijau kekuningan." },
-    { word: "BAKSO", category: "Makanan", clue: "Bola daging kenyal yang disajikan dalam kuah panas." },
-    { word: "JENDELA", category: "Benda", clue: "Lubang di dinding rumah tempat cahaya masuk." },
-    { word: "BANTAL", category: "Benda", clue: "Alas kepala yang empuk saat tidur." },
-  ],
-  // Babak 3 — Bayangan: kata 8-10 huruf, 15 detik per kata.
-  [
-    { word: "KUPU-KUPU", category: "Hewan", clue: "Serangga bersayap warna-warni, dulunya ulat." },
-    { word: "BELALANG", category: "Hewan", clue: "Serangga pelompat hijau yang hidup di padang rumput." },
-    { word: "KELELAWAR", category: "Hewan", clue: "Mamalia bersayap yang tidur menggantung dan terbang malam." },
-    { word: "MARTABAK", category: "Makanan", clue: "Kue tebal manis atau telur yang dijual gerobak malam." },
-    { word: "ONDE-ONDE", category: "Makanan", clue: "Kue bulat berwijen berisi kacang hijau manis." },
-    { word: "GADO-GADO", category: "Makanan", clue: "Sayur rebus disiram saus kacang, khas Betawi." },
-    { word: "KOMPUTER", category: "Benda", clue: "Mesin berlayar tempat mengetik dan bekerja." },
-    { word: "TELEVISI", category: "Benda", clue: "Kotak layar yang menayangkan acara di rumah." },
-    { word: "MESIN CUCI", category: "Benda", clue: "Alat listrik yang mencuci pakaian sampai bersih." },
-    { word: "AIR TERJUN", category: "Alam", clue: "Air sungai yang jatuh dari tebing tinggi." },
-    { word: "MATAHARI", category: "Alam", clue: "Bintang yang menyinari bumi di siang hari." },
-    { word: "HALILINTAR", category: "Alam", clue: "Kilatan petir yang menyambar saat badai." },
-    { word: "HELIKOPTER", category: "Benda", clue: "Kendaraan udara berbaling-baling yang bisa melayang." },
-    { word: "APOTEKER", category: "Profesi", clue: "Orang yang meracik dan memberikan obat di apotek." },
-    { word: "JURU MASAK", category: "Profesi", clue: "Orang yang memasak hidangan di dapur besar." },
-    { word: "PEMANCING", category: "Profesi", clue: "Orang yang pekerjaannya menangkap ikan dengan kail." },
-    { word: "KURA-KURA", category: "Hewan", clue: "Hewan bercangkang keras yang berjalan sangat lambat." },
-    { word: "POHON JATI", category: "Alam", clue: "Pohon berkayu keras yang tumbuh di hutan jati." },
-    { word: "JAM TANGAN", category: "Benda", clue: "Alat penunjuk waktu yang dipakai di pergelangan tangan." },
-    { word: "JEMBATAN", category: "Benda", clue: "Bangunan yang menghubungkan dua tepi sungai." },
-  ],
+export const WORDS = [
+  // ---- Hewan ----
+  { word: 'BUAYA', category: 'Hewan', clue: 'Reptil besar bermulut lebar yang berjemur di tepi sungai dan pandai menyamar seperti batang kayu.' },
+  { word: 'SINGA', category: 'Hewan', clue: 'Raja hutan bersurai lebat yang aumannya terdengar sampai jauh.' },
+  { word: 'KURA', category: 'Hewan', clue: 'Hewan bercangkang yang berjalan pelan dan bisa menarik kepala ke dalam rumahnya.' },
+  { word: 'SAPI', category: 'Hewan', clue: 'Hewan ternak yang memberi kita susu dan sering terlihat merumput di padang.' },
+  { word: 'KUPU', category: 'Hewan', clue: 'Serangga bersayap indah yang dulu adalah ulat dan suka hinggap di bunga.' },
+  { word: 'LUMBA', category: 'Hewan', clue: 'Mamalia laut yang cerdas, suka melompat dan bermain di samping perahu.' },
+  { word: 'RUSA', category: 'Hewan', clue: 'Hewan bertanduk bercabang yang hidup di hutan dan larinya sangat cepat.' },
+  { word: 'IKAN', category: 'Hewan', clue: 'Hewan bersirip yang bernapas dengan insang dan hidup di air.' },
+  { word: 'PANDA', category: 'Hewan', clue: 'Beruang hitam putih pemakan bambu yang berasal dari pegunungan jauh.' },
+  { word: 'GARUDA', category: 'Hewan', clue: 'Burung besar dalam cerita lama yang menjadi lambang negara dan terbang gagah di angkasa.' },
+  { word: 'ANGSA', category: 'Hewan', clue: 'Unggas berleher panjang yang berenang anggun di danau dan bersuara nyaring saat marah.' },
+  { word: 'TUNA', category: 'Hewan', clue: 'Ikan laut besar yang berenang cepat dan dagingnya sering dijadikan sashimi.' },
+  // ---- Makanan ----
+  { word: 'NASI', category: 'Makanan', clue: 'Makanan pokok orang Indonesia yang dimasak dari beras dan dimakan dengan lauk.' },
+  { word: 'MANGGA', category: 'Makanan', clue: 'Buah berkulit hijau kekuningan, dagingnya manis dan harum saat matang.' },
+  { word: 'BAKSO', category: 'Makanan', clue: 'Bola daging kenyal yang disajikan panas dalam kuah bersama mi dan seledri.' },
+  { word: 'ROTI', category: 'Makanan', clue: 'Makanan dari tepung yang dipanggang, enak dioles selai untuk sarapan.' },
+  { word: 'SUSU', category: 'Makanan', clue: 'Minuman putih dari sapi yang baik untuk tulang dan biasa diminum pagi hari.' },
+  { word: 'SATE', category: 'Makanan', clue: 'Daging yang ditusuk, dibakar di atas arang, lalu disiram saus kacang.' },
+  { word: 'GULA', category: 'Makanan', clue: 'Butiran manis dari tebu yang membuat teh dan kopi terasa nikmat.' },
+  { word: 'KOPI', category: 'Makanan', clue: 'Minuman pahit beraroma kuat dari biji yang diseduh, teman begadang.' },
+  { word: 'BAKMI', category: 'Makanan', clue: 'Mi kuning berkuah atau kering yang dijual gerobak dan warung di pinggir jalan.' },
+  { word: 'SOTO', category: 'Makanan', clue: 'Sup kuning berempah dengan suwiran ayam, telur, dan kerupuk di atasnya.' },
+  { word: 'SERABI', category: 'Makanan', clue: 'Kue tradisional dari tepung beras yang dimasak di wajan tanah dan disiram santan.' },
+  { word: 'DUKU', category: 'Makanan', clue: 'Buah kecil berkulit kuning kecokelatan yang dagingnya manis dan berair.' },
+  // ---- Alam ----
+  { word: 'HUTAN', category: 'Alam', clue: 'Hamparan pohon yang luas, rumah bagi banyak hewan dan paru-paru dunia.' },
+  { word: 'HUJAN', category: 'Alam', clue: 'Air yang jatuh dari langit dan membuat orang berlari mencari tempat berteduh.' },
+  { word: 'BUNGA', category: 'Alam', clue: 'Bagian tumbuhan yang berwarna-warni, harum, dan disukai lebah.' },
+  { word: 'MATAHARI', category: 'Alam', clue: 'Bintang yang menyinari bumi dan terbit dari timur setiap pagi.' },
+  { word: 'REMBULAN', category: 'Alam', clue: 'Nama puitis untuk bulan yang bersinar lembut di langit malam.' },
+  { word: 'SENJA', category: 'Alam', clue: 'Waktu sore ketika langit berubah jingga sebelum malam datang.' },
 ];
 
-export const VOWELS = ["A", "E", "I", "O", "U"];
+export const WORDS_PART2 = [
+  // ---- Alam (lanjutan) ----
+  { word: 'BIRU', category: 'Alam', clue: 'Warna langit cerah dan laut dalam di hari yang tidak berawan.' },
+  { word: 'BUMI', category: 'Alam', clue: 'Planet tempat kita tinggal, satu-satunya yang diketahui berpenghuni.' },
+  { word: 'BATU', category: 'Alam', clue: 'Benda keras dari alam yang dipakai membangun rumah dan jalan.' },
+  { word: 'API', category: 'Alam', clue: 'Nyala panas yang menerangi dan menghangatkan, tapi bisa membakar bila tak dijaga.' },
+  { word: 'TELAGA', category: 'Alam', clue: 'Danau kecil yang airnya tenang dan jernih di tengah alam.' },
+  { word: 'RIMBA', category: 'Alam', clue: 'Hutan lebat yang belum banyak dijamah manusia.' },
+  // ---- Benda ----
+  { word: 'BUKU', category: 'Benda', clue: 'Kumpulan halaman berisi tulisan yang dibaca untuk belajar atau hiburan.' },
+  { word: 'KURSI', category: 'Benda', clue: 'Perabot berkaki untuk duduk, ada sandaran dan kadang berlengan.' },
+  { word: 'LAMPU', category: 'Benda', clue: 'Alat yang menyala di malam hari supaya ruangan tidak gelap.' },
+  { word: 'MEJA', category: 'Benda', clue: 'Perabot berkaki dengan permukaan datar tempat menulis dan makan.' },
+  { word: 'PINTU', category: 'Benda', clue: 'Lembaran yang membuka dan menutup jalan masuk ke ruangan.' },
+  { word: 'SEPEDA', category: 'Benda', clue: 'Kendaraan beroda dua yang dikayuh dan tidak butuh bensin.' },
+  { word: 'DADU', category: 'Benda', clue: 'Kubus kecil bermata satu sampai enam yang dilempar dalam permainan.' },
+  { word: 'TINTA', category: 'Benda', clue: 'Cairan berwarna untuk menulis atau mencetak di atas kertas.' },
+  { word: 'MIMPI', category: 'Benda', clue: 'Bunga tidur yang datang saat kita terlelap, kadang indah kadang menakutkan.' },
+  { word: 'RASA', category: 'Benda', clue: 'Kesan di lidah dan di hati: manis, asin, senang, atau sedih.' },
+  { word: 'LIMA', category: 'Benda', clue: 'Bilangan setelah empat dan sebelum enam, sama dengan jumlah jari satu tangan.' },
+  { word: 'SUARA', category: 'Benda', clue: 'Bunyi yang keluar dari mulut atau alat musik dan bisa didengar telinga.' },
+  // ---- Tempat ----
+  { word: 'KOTA', category: 'Tempat', clue: 'Wilayah ramai dengan gedung, jalan besar, dan banyak kendaraan.' },
+  { word: 'DESA', category: 'Tempat', clue: 'Wilayah pedesaan yang tenang dengan sawah dan rumah-rumah sederhana.' },
+  { word: 'TAMAN', category: 'Tempat', clue: 'Lahan hijau dengan bunga dan pepohonan tempat orang bersantai.' },
+  { word: 'ISTANA', category: 'Tempat', clue: 'Gedung megah tempat tinggal raja atau presiden.' },
+  { word: 'TOKO', category: 'Tempat', clue: 'Tempat kecil untuk membeli barang kebutuhan sehari-hari.' },
+  { word: 'PERPUSTAKAAN', category: 'Tempat', clue: 'Gedung berisi ribuan buku yang bisa dibaca atau dipinjam.' },
+  { word: 'BANDARA', category: 'Tempat', clue: 'Tempat pesawat lepas landas dan mendarat.' },
+  { word: 'PELABUHAN', category: 'Tempat', clue: 'Tempat kapal bersandar untuk menurunkan penumpang dan barang.' },
+  { word: 'JEMBATAN', category: 'Tempat', clue: 'Bangunan yang menghubungkan dua tepi sungai atau jurang.' },
+  { word: 'JALAN', category: 'Tempat', clue: 'Lintasan panjang tempat kendaraan dan orang berjalan.' },
+  { word: 'YAYASAN', category: 'Tempat', clue: 'Lembaga yang mengelola sekolah atau kegiatan sosial dan pendidikan.' },
+  { word: 'PURA', category: 'Tempat', clue: 'Tempat ibadah umat Hindu dengan bangunan batu yang indah.' },
+];
 
-// Posisi huruf vokal di dalam kata (huruf selain A E I O U dan spasi/tanda
-// hubung dianggap konsonan dan langsung terlihat di papan).
-export function vowelSlots(word) {
-  const slots = [];
-  for (let i = 0; i < word.length; i++) {
-    if (VOWELS.includes(word[i])) slots.push(i);
-  }
-  return slots;
+export const ALL_WORDS = WORDS.concat(WORDS_PART2);
+
+/** The consonant skeleton of a word: vowels hidden as blanks, consonants shown. */
+export function skeletonOf(word) {
+  return [...word].map((ch) => (VOWELS.includes(ch) ? '_' : ch));
 }
 
-// Kerangka kata: konsonan dan pemisah tampil, vokal diganti "?".
-export function skeleton(word) {
-  return [...word].map((ch) => (VOWELS.includes(ch) ? "?" : ch)).join("");
+/** The two last letters of a word: the seed that starts the next chain link. */
+export function seedOf(word) {
+  return word.slice(-2);
+}
+
+/** Words that can follow a seed: they start with the seed's two letters. */
+export function followersOf(seed, used) {
+  return ALL_WORDS.filter((w) => !used.has(w.word) && w.word.startsWith(seed));
+}
+
+/** Does some unused word start with this word's seed, so the chain can continue? */
+export function hasFollower(word, used) {
+  return followersOf(seedOf(word), used).length > 0;
 }

@@ -1,77 +1,73 @@
-# Pencuri Vokal: Buruan Tiga Babak
+# Pencuri Vokal: Rantai Kata
 
 [![make.fun](https://make.fun/badge/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01.svg)](https://make.fun/c/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01)
 [![rank](https://make.fun/badge/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01/L200150013/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01/rank.svg)](https://make.fun/c/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01)
 [![reward](https://make.fun/badge/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01/L200150013/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01/reward.svg)](https://make.fun/c/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01)
 
-Game kata Indonesia yang bisa dimainkan sampai habis di browser desktop,
-tanpa instalasi dan tanpa internet. Seorang pencuri telah mencuri semua
-huruf vokal dari kata-kata Indonesia — pemain memburu dan mengembalikannya,
-kata demi kata, sebelum waktu habis.
+Si Pencuri Vokal mencuri semua vokal dari kata-kata Indonesia. Kembalikan
+vokalnya — dan setiap kata yang kau pecahkan menumbuhkan **rantai** kata
+berikutnya.
 
 ## Cara main
 
-1. Kata muncul tanpa vokal — hanya konsonan yang terlihat di papan.
-2. Tebak vokalnya dari kiri ke kanan, berbekal satu kalimat petunjuk dan
-   label kategori (Hewan, Makanan, Benda, Alam, Profesi).
-3. Klik tombol vokal (A E I O U) atau tekan hurufnya di keyboard.
-   Tekan **H** untuk hint.
-
-## Aturan dan skor
-
-- Vokal benar: **+10 poin**, dikali kombo — streak 3+ jadi **×2**, streak 6+
-  jadi **×3**. Ronde Kilat menggandakan lagi.
-- Vokal salah: **−5 poin**, streak putus, satu hati kata hilang.
-- **Hint** membuka satu vokal seharga 15 poin, sekali per kata.
-- 3 hati kata habis: kata hangus, permainan lanjut ke kata berikutnya.
-- Kata selesai: sisa waktu menjadi bonus (1 poin per detik).
-- **Kata Kilat** di ronde 4, 8, dan 12: hanya 10 detik, semua poin ganda.
-
-## Tiga babak (12 ronde)
-
-| Babak | Kata | Waktu |
-| --- | --- | --- |
-| 1 — Jejak | pendek (4–6 huruf) | 25 dtk |
-| 2 — Licin | menengah (5–8 huruf) | 20 dtk |
-| 3 — Bayangan | panjang (8–10 huruf) | 15 dtk |
-
-Bank kata berisi **60 kata Indonesia** (20 per babak), dipilih acak tanpa
-ulang lewat RNG ber-seed — permainan yang sama bisa diulang dari seed yang
-sama (`?seed=...`).
+- **Ketik huruf** di keyboard untuk mengisi kotak yang kosong. Tiap huruf
+  langsung menyala **hijau** bila benar dan **merah** bila salah. Huruf
+  salah mengurangi 1 nyawa (3 nyawa per kata). Backspace menghapus huruf
+  yang salah.
+- **Rantai kata (twist):** dua huruf terakhir kata yang terpecahkan menjadi
+  **benih** kata berikut. Setelah tiap kata, pilih 1 dari 3 kerangka:
+  pendek/aman (+0 poin), sedang (+25), panjang/berani (+50). Kata yang
+  berawalan sama dengan benih = *tautan murni* (garis utuh di peta rantai);
+  yang hanya berawalan huruf pertama benih = *benih longgar* (garis putus).
+- **Tiga dunia, tiga aturan** — bukan cuma timer:
+  - **Dunia 1 "Jejak"** (ronde 1–4): kembalikan vokal, 25 detik per kata.
+  - **Dunia 2 "Putaran"** (ronde 5–8): kerangka konsonan **diacak** dulu —
+    urai dalam kepalamu, lalu ketik kata lengkapnya, 20 detik.
+  - **Dunia 3 "Simpang"** (ronde 9–12): dua kata **bersilang** pada satu
+    huruf — pecahkan keduanya, huruf silang harus cocok, 15 detik tiap kata.
+- **Kombo:** kata beruntun melipatgandakan skor (×2 dari 3 beruntun, ×3
+  dari 6 beruntun). **Petunjuk (H)** membuka satu vokal, −15 poin.
+- 12 ronde, 60 kata Indonesia dalam 5 kategori (Hewan, Makanan, Alam,
+  Benda, Tempat), masing-masing dengan petunjuk kalimat penuh. Layar akhir
+  menampilkan rantai lengkap 12 tautan, skor akhir, kombo terbaik, dan
+  daftar kata yang ditemukan. Tekan **R** untuk main lagi.
 
 ## Menjalankan
 
-```sh
-node serve.ts        # lalu buka http://localhost:8080
-```
+Statis, tanpa instalasi dan tanpa jaringan: sajikan folder `game/` dengan
+server statis apa pun lalu buka `game/index.html` di desktop Chrome.
 
-atau sajikan folder `game/` dengan server statis apa pun dan buka
-`index.html`. Tidak ada build step dan tidak ada request jaringan.
+    node serve.ts        # lalu buka http://localhost:8080
 
-Tangkapan layar deterministik: `index.html?shot=1` (layar awal),
-`?shot=2` (tengah permainan), `?shot=3` (akhir permainan).
+## Mode pembuat
 
-## Struktur
+- `?shot=start|play|cross|end&seed=N` — menampilkan satu keadaan tetap
+  (layar cara-bermain, tengah permainan Dunia 2, persilangan Dunia 3,
+  atau layar akhir) untuk screenshot.
+- `?selftest=1&seed=N` — memainkan satu game penuh tanpa kepala
+  (headless) dua kali dan melaporkan apakah rantai tumbuh, skor bergerak,
+  huruf salah mengurangi nyawa, dan kedua permainan identik.
 
-- `game/index.html` — halaman game.
-- `game/styles.css` — semua gaya (satu palet navy/kuning/krem).
-- `game/src/words.js` — bank 60 kata + petunjuk + kerangka konsonan.
-- `game/src/engine.js` — aturan, skor, kombo, hint, hati, timer, simulasi.
-- `game/src/render.js` — DOM dan maskot pencuri (SVG).
-- `game/src/main.js` — boot, input keyboard/mouse, preset screenshot.
-- `main.ts` — menyalin game + screenshot ke `/output`, menulis dossier.
-- `serve.ts` — server statis kecil untuk pengembangan lokal.
-- `screenshots/` — 3 tangkapan layar render asli dari kode ini.
-- `vendor/makefun-game.ts` — pustaka dossier dari kit (tidak diubah).
+## Struktur kode
 
-## Self-test (terverifikasi 4 Des 2026, Node v26.13.1)
+| File | Tugas |
+| --- | --- |
+| `main.ts` | Menyerahkan entri: menyalin `game/` + `screenshots/` ke `/output` dan menulis `dossier.json` via `buildDossier`. |
+| `game/index.html` | Halaman game. |
+| `game/styles.css` | Tampilan: papan detektif hijau-emas, tile huruf besar. |
+| `game/src/words.js` | Bank kata: 60 kata Indonesia + petunjuk, kerangka konsonan, benih dua huruf. |
+| `game/src/chain.js` | Logika rantai: tiga pilihan kerangka, pengacakan Dunia 2, pasangan silang Dunia 3. |
+| `game/src/game.js` | Mesin state: ronde, dunia, nyawa, kombo, skor, timer, hint. |
+| `game/src/render.js` | Semua yang terlihat: HUD, peta rantai, layar cara-bermain, kartu pilihan, papan silang, layar akhir. |
+| `game/src/shots.js` | Preset screenshot deterministik + self-test headless. |
+| `game/src/main.js` | Bootstrap: keyboard, timer, mode `?shot=` / `?selftest=`. |
+| `vendor/makefun-game.ts` | Pustaka dossier bawaan kit, disalin byte-exact (bukan ditulis ulang). |
 
-- Bank kata: 60 kata (20/babak), 0 duplikat, semua punya vokal.
-- `simulatePerfect(seed default)`: skor **1400**, **12/12 kata selesai**,
-  34 vokal benar, 0 salah, streak terbaik 34, gelar LEGEND PENCURI KATA.
-- Tebakan salah: −5 poin + 1 hati hilang; hint kedua dalam satu kata ditolak.
-- `main.ts` dijalankan 2×: `dossier.json` identik byte-per-byte
-  (sha256 `f48d6707…afcb0`).
-- Ketiga layar dibuka di Chrome for Testing headless: DOM ter-render
-  (BENAR! +20, KOMBO ×2, RONDE 3/12, HINT), 0 error fatal; screenshot
-  1280×920, masing-masing &lt; 256 KiB.
+## Catatan desain
+
+Bank kata dipilih sebagai **graf rantai tertutup**: tiap kata berakhiran
+dua huruf yang dipakai sekurang-kurangnya satu kata lain sebagai awalan,
+jadi rantai tidak pernah buntu. Bila pengikut murni habis, pilihan
+dilengkapi kata berawalan huruf pertama benih ("benih longgar") lalu kata
+apa pun yang belum dipakai — selalu ada 3 kartu. Dalam 500 simulasi acak,
+permainan selalu menyelesaikan 12 ronde dengan 3 pilihan di tiap langkah.

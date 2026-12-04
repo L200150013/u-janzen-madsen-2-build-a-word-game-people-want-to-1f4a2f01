@@ -1,115 +1,98 @@
-// Pengikat "Pencuri Vokal: Buruan Tiga Babak" — boot, input, dan detak waktu.
-// Aturan tinggal di engine.js, tampilan di render.js; file ini hanya
-// menghubungkan keduanya dengan DOM dan jam dinding.
-import { guessVowel, newGame, seedFromQuery, startGame, tickSecond, useHint } from "./engine.js";
-import { render } from "./render.js";
+// main.js — boots Pencuri Vokal: Rantai Kata in the browser.
+// Wires the state machine (game.js) to the DOM renderer (render.js),
+// runs the round timer, and reads the keyboard. Two query modes exist
+// for makers only: ?shot=start|play|cross|end&seed=N renders a fixed
+// screenshot state, and ?selftest=1 plays the game headlessly and reports
+// whether the chain grew, the score moved and nothing errored.
+import { createGame, startGame, chooseNext, typeLetter, eraseLetter, useHint, tickTimer, restartGame, switchCross, beginCross, snapshotGame } from './game.js';
+import { buildShell, renderGame } from './render.js';
+import { applyShotPreset, runSelfTest } from './shots.js';
+import { ALL_WORDS } from './words.js';
 
-const app = document.getElementById("app");
 const params = new URLSearchParams(location.search);
-const seed = seedFromQuery(location.search);
-const game = newGame(seed);
+const seedParam = params.get('seed');
+const seed = seedParam === null ? undefined : Number(seedParam) || 0;
 
-// Detak waktu berbasis frame-delta: akumulasi waktu nyata, kurangi satu
-// detik utuh tiap 1000 ms, jadi timer tidak meleset saat frame tersendat.
-let lastTick = performance.now();
-let carryMs = 0;
+const state = createGame(seed);
+state.previewWord = ALL_WORDS[Math.floor(state.random() * ALL_WORDS.length)];
+const shell = buildShell(document.getElementById('app'));
+const statusEl = document.getElementById('status');
+window.__game = state;
+window.__shotReady = false;
 
-function frame(now) {
-  if (game.phase === "play") {
-    carryMs += now - lastTick;
-    let changed = false;
-    while (carryMs >= 1000) {
-      carryMs -= 1000;
-      if (tickSecond(game)) break; // waktu habis: ronde berganti
-      changed = true;
-    }
-    if (changed) render(app, game);
+function draw() {
+  renderGame(shell, state);
+  statusEl.textContent = state.message;
+}
+
+state.onStart = () => { startGame(state); draw(); };
+state.onChoose = (slot) => {
+  const choice = state.choices && state.choices[slot];
+  if (choice) { chooseNext(state, choice); draw(); }
+};
+state.onCrossStart = () => { beginCross(state, state.crossPair); draw(); };
+state.onHint = () => { useHint(state); draw(); };
+state.onRestart = () => { restartGame(state); draw(); };
+
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'r' || event.key === 'R') {
+    if (state.phase === 'end' || state.phase === 'howto') { restartGame(state); draw(); }
+    return;
   }
+  if (state.phase === 'howto' && (event.key === 'Enter' || event.key === ' ')) { startGame(state); draw(); return; }
+  if (state.phase === 'choose' && ['1', '2', '3'].includes(event.key)) {
+    state.onChoose(Number(event.key) - 1);
+    return;
+  }
+  if (state.phase === 'cross-intro' && (event.key === 'Enter' || event.key === ' ')) { state.onCrossStart(); return; }
+  if (state.phase !== 'play') return;
+  if (event.key === 'Backspace') { eraseLetter(state); draw(); return; }
+  if (event.key === 'h' || event.key === 'H') { useHint(state); draw(); return; }
+  if (event.key === 'Tab') {
+    event.preventDefault();
+    if (state.cross) { switchCross(state); draw(); }
+    return;
+  }
+  if (/^[a-zA-Z]$/.test(event.key)) { typeLetter(state, event.key); draw(); }
+});
+
+document.getElementById('app').addEventListener('click', (event) => {
+  const side = event.target.closest('.cross-word');
+  if (side && state.cross) {
+    const want = side.dataset.side;
+    if (want !== state.cross.active) { switchCross(state); draw(); }
+  }
+});
+
+// The round timer: 100 ms ticks, but only while a word is being played
+// (never on the how-to, choice or end screens, and never in shot mode).
+let lastTick = Date.now();
+setInterval(() => {
+  const now = Date.now();
+  const elapsed = (now - lastTick) / 1000;
   lastTick = now;
-  requestAnimationFrame(frame);
-}
-
-function act(action, value) {
-  if (action === "start" || action === "restart") {
-    startGame(game);
-    carryMs = 0;
-    lastTick = performance.now();
-  } else if (action === "vowel") {
-    guessVowel(game, value);
-  } else if (action === "hint") {
-    useHint(game);
+  if (state.phase === 'play' && !params.has('shot') && !params.has('selftest')) {
+    const before = state.phase;
+    tickTimer(state, elapsed);
+    if (state.phase !== before || state.current) draw();
   }
-  render(app, game);
-}
+}, 100);
 
-app.addEventListener("click", (event) => {
-  const target = event.target.closest("[data-action], [data-vowel]");
-  if (!target) return;
-  if (target.dataset.vowel) act("vowel", target.dataset.vowel);
-  else act(target.dataset.action);
-});
-
-document.addEventListener("keydown", (event) => {
-  const key = event.key.toUpperCase();
-  if (game.phase === "start" && key === "ENTER") return act("start");
-  if (game.phase === "end" && key === "ENTER") return act("restart");
-  if (game.phase === "play" && ["A", "E", "I", "O", "U"].includes(key)) {
-    return act("vowel", key);
-  }
-  if (game.phase === "play" && key === "H") return act("hint");
-});
-
-// Preset screenshot deterministik (?shot=1|2|3) — keadaan yang sama dari seed
-// yang sama, tanpa menunggu input atau timer berjalan.
-function applyShot(shot) {
-  if (shot === "2") {
-    // Tengah permainan: dua ronde pertama selesai sempurna, ronde ketiga
-    // sudah terisi satu vokal benar — papan menunjukkan ubin hijau, kombo,
-    // dan umpan balik BENAR! di jalurnya sendiri.
-    startGame(game);
-    while (game.phase === "play" && game.rounds[game.roundIndex].roundNo < 3) {
-      const round = game.rounds[game.roundIndex];
-      const pos = round.slots[game.slotIndex];
-      guessVowel(game, round.entry.word[pos]);
-    }
-    if (game.phase === "play") {
-      const round = game.rounds[game.roundIndex];
-      const pos = round.slots[game.slotIndex];
-      guessVowel(game, round.entry.word[pos]);
-      game.timeLeft = 14;
-    }
-  } else if (shot === "3") {
-    // Akhir permainan: semua 12 ronde dimainkan sempurna lewat mesin yang
-    // sama dengan yang dipakai pemain — skor dan gelar di layar adalah hasil
-    // nyata, bukan angka tempelan.
-    startGame(game);
-    let guard = 0;
-    while (game.phase === "play" && guard < 500) {
-      guard += 1;
-      const round = game.rounds[game.roundIndex];
-      const pos = round.slots[game.slotIndex];
-      if (pos === undefined) break;
-      guessVowel(game, round.entry.word[pos]);
-    }
-  }
-  // shot=1 (atau tanpa ?shot) membiarkan layar awal apa adanya.
-}
-
-const shot = params.get("shot");
-if (shot) {
-  applyShot(shot);
-  render(app, game);
-  window.__shotReady = true; // alat tangkap layar menunggu bendera ini
+// Screenshot and self-test modes: deterministic states, no timer.
+if (params.has('shot')) {
+  applyShotPreset(state, params.get('shot'));
+  draw();
+  window.__shotReady = true;
+} else if (params.has('selftest')) {
+  const result = runSelfTest(seed ?? 7);
+  document.title = result.passed ? `SELFTEST PASS ${result.detail}` : `SELFTEST FAIL ${result.detail}`;
+  const report = document.createElement('pre');
+  report.id = 'selftest';
+  report.textContent = JSON.stringify(result, null, 2);
+  document.body.appendChild(report);
+  draw();
+  window.__shotReady = true;
 } else {
-  render(app, game);
-  requestAnimationFrame(frame);
-}
-
-// Self-test di browser (?selftest=1): hasil simulasi sempurna diekspos agar
-// alat uji bisa membacanya tanpa menebak-nebak dari DOM.
-if (params.get("selftest") === "1") {
-  import("./engine.js").then((engine) => {
-    window.__selftest = engine.simulatePerfect(seed);
-    window.__shotReady = true;
-  });
+  draw();
+  window.__shotReady = true;
 }

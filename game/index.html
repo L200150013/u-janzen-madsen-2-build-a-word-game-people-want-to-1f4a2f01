@@ -1,16 +1,15 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="id">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pencuri Vokal: Buruan Tiga Babak</title>
-<!-- Tangkapan layar: ?shot=1 layar awal, ?shot=2 tengah permainan, ?shot=3 akhir. -->
-<meta name="description" content="Game kata Indonesia: kembalikan vokal yang dicuri pencuri dalam 12 ronde, tiga babak, tanpa internet.">
-<link rel="stylesheet" href="styles.css">
+<meta name="description" content="Pencuri Vokal: Rantai Kata — kembalikan vokal yang dicuri dari kata Indonesia dan sambung rantainya dari benih ke benih.">
+<title>Pencuri Vokal: Rantai Kata</title>
+<link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-<div id="app" aria-live="polite"></div>
-<noscript><p class="noscript">Game ini butuh JavaScript. Aktifkan JavaScript lalu muat ulang halaman.</p></noscript>
-<script type="module" src="src/main.js"></script>
+<div id="app" aria-label="Pencuri Vokal: Rantai Kata"></div>
+<p id="status" role="status" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;"></p>
+<script type="module" src="./src/main.js"></script>
 </body>
 </html>
